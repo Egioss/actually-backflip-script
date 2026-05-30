@@ -1,0 +1,274 @@
+-------------------------------------------------------------------------------------------------------------------------------
+
+if not game:IsLoaded() then game["Loaded"]:Wait() end
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+local plr = game["Players"]["LocalPlayer"]
+local playergui = plr:WaitForChild("PlayerGui")
+
+local boostspeed = 50 -- Default boost speed
+
+function performflip(character, flipdirection)
+	local hum = character:WaitForChild("Humanoid")
+	local rootpart = character:WaitForChild("HumanoidRootPart")
+
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	hum["Sit"] = true
+
+	local lookvector = rootpart["CFrame"]["LookVector"]
+	local spindirection = Vector3.new(-lookvector["Z"], 0, lookvector["X"])
+
+	-- Boost settings
+	local boostduration = 0.4
+	local boostdirection = lookvector * boostspeed
+
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if torso then
+		local bodyvelocity = Instance.new("BodyAngularVelocity", torso)
+		bodyvelocity["MaxTorque"] = Vector3.new(math.huge, math.huge, math.huge)
+		bodyvelocity["AngularVelocity"] = spindirection * (flipdirection * 10)
+		bodyvelocity["P"] = 1000
+
+		-- Apply CFrame boost
+		local starttime = tick()
+		local connection
+		connection = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			local elapsed = tick() - starttime
+			if elapsed >= boostduration then
+				connection:Disconnect()
+				return
+			end
+			
+			-- Move character forward using CFrame
+			rootpart["CFrame"] = rootpart["CFrame"] + (boostdirection * dt)
+		end)
+
+		wait(boostduration)
+		bodyvelocity:Destroy()
+	end
+
+	wait(0.2)
+	hum["Sit"] = false
+end
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+function creategui()
+	local screengui = Instance.new("ScreenGui")
+	screengui["Name"] = "FlipGUI"
+	screengui["ResetOnSpawn"] = false
+	screengui["ZIndexBehavior"] = Enum.ZIndexBehavior.Sibling
+	screengui["Parent"] = playergui
+
+	local mainframe = Instance.new("Frame")
+	mainframe["Name"] = "MainFrame"
+	mainframe["Size"] = UDim2.new(0, 200, 0, 170)
+	mainframe["Position"] = UDim2.new(0.5, -100, 0.1, 0)
+	mainframe["BackgroundColor3"] = Color3.fromRGB(30, 30, 30)
+	mainframe["BackgroundTransparency"] = 0.3
+	mainframe["BorderSizePixel"] = 0
+	mainframe["Parent"] = screengui
+
+	local uicorner = Instance.new("UICorner")
+	uicorner["CornerRadius"] = UDim.new(0, 10)
+	uicorner["Parent"] = mainframe
+
+	local topbar = Instance.new("Frame")
+	topbar["Name"] = "TopBar"
+	topbar["Size"] = UDim2.new(1, 0, 0, 30)
+	topbar["BackgroundColor3"] = Color3.fromRGB(20, 20, 20)
+	topbar["BackgroundTransparency"] = 0.2
+	topbar["BorderSizePixel"] = 0
+	topbar["Parent"] = mainframe
+
+	local topbarcorner = Instance.new("UICorner")
+	topbarcorner["CornerRadius"] = UDim.new(0, 10)
+	topbarcorner["Parent"] = topbar
+
+	local title = Instance.new("TextLabel")
+	title["Name"] = "Title"
+	title["Size"] = UDim2.new(1, -35, 1, 0)
+	title["Position"] = UDim2.new(0, 5, 0, 0)
+	title["BackgroundTransparency"] = 1
+	title["Text"] = "Flip Controls"
+	title["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	title["TextSize"] = 16
+	title["Font"] = Enum.Font.GothamBold
+	title["TextXAlignment"] = Enum.TextXAlignment.Left
+	title["Parent"] = topbar
+
+	local minimizebutton = Instance.new("TextButton")
+	minimizebutton["Name"] = "MinimizeButton"
+	minimizebutton["Size"] = UDim2.new(0, 25, 0, 25)
+	minimizebutton["Position"] = UDim2.new(1, -28, 0, 2.5)
+	minimizebutton["BackgroundColor3"] = Color3.fromRGB(50, 50, 50)
+	minimizebutton["BackgroundTransparency"] = 0.3
+	minimizebutton["Text"] = "-"
+	minimizebutton["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	minimizebutton["TextSize"] = 20
+	minimizebutton["Font"] = Enum.Font.GothamBold
+	minimizebutton["BorderSizePixel"] = 0
+	minimizebutton["Parent"] = topbar
+
+	local minimizecorner = Instance.new("UICorner")
+	minimizecorner["CornerRadius"] = UDim.new(0, 5)
+	minimizecorner["Parent"] = minimizebutton
+
+	local contentframe = Instance.new("Frame")
+	contentframe["Name"] = "ContentFrame"
+	contentframe["Size"] = UDim2.new(1, -20, 1, -40)
+	contentframe["Position"] = UDim2.new(0, 10, 0, 35)
+	contentframe["BackgroundTransparency"] = 1
+	contentframe["Parent"] = mainframe
+
+	-- Boost speed label
+	local boostlabel = Instance.new("TextLabel")
+	boostlabel["Name"] = "BoostLabel"
+	boostlabel["Size"] = UDim2.new(1, 0, 0, 20)
+	boostlabel["Position"] = UDim2.new(0, 0, 0, 0)
+	boostlabel["BackgroundTransparency"] = 1
+	boostlabel["Text"] = "Boost Speed (Studs):"
+	boostlabel["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	boostlabel["TextSize"] = 12
+	boostlabel["Font"] = Enum.Font.Gotham
+	boostlabel["TextXAlignment"] = Enum.TextXAlignment.Left
+	boostlabel["Parent"] = contentframe
+
+	-- Boost speed textbox
+	local boosttextbox = Instance.new("TextBox")
+	boosttextbox["Name"] = "BoostTextBox"
+	boosttextbox["Size"] = UDim2.new(1, 0, 0, 30)
+	boosttextbox["Position"] = UDim2.new(0, 0, 0, 25)
+	boosttextbox["BackgroundColor3"] = Color3.fromRGB(50, 50, 50)
+	boosttextbox["BackgroundTransparency"] = 0.3
+	boosttextbox["Text"] = tostring(boostspeed)
+	boosttextbox["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	boosttextbox["TextSize"] = 14
+	boosttextbox["Font"] = Enum.Font.Gotham
+	boosttextbox["PlaceholderText"] = "Enter boost speed"
+	boosttextbox["BorderSizePixel"] = 0
+	boosttextbox["ClearTextOnFocus"] = false
+	boosttextbox["Parent"] = contentframe
+
+	local boosttextboxcorner = Instance.new("UICorner")
+	boosttextboxcorner["CornerRadius"] = UDim.new(0, 6)
+	boosttextboxcorner["Parent"] = boosttextbox
+
+	local frontflipbutton = Instance.new("TextButton")
+	frontflipbutton["Name"] = "FrontFlipButton"
+	frontflipbutton["Size"] = UDim2.new(1, 0, 0, 35)
+	frontflipbutton["Position"] = UDim2.new(0, 0, 0, 62)
+	frontflipbutton["BackgroundColor3"] = Color3.fromRGB(60, 120, 200)
+	frontflipbutton["Text"] = "Front Flip"
+	frontflipbutton["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	frontflipbutton["TextSize"] = 14
+	frontflipbutton["Font"] = Enum.Font.GothamBold
+	frontflipbutton["BorderSizePixel"] = 0
+	frontflipbutton["Parent"] = contentframe
+
+	local frontflipcorner = Instance.new("UICorner")
+	frontflipcorner["CornerRadius"] = UDim.new(0, 8)
+	frontflipcorner["Parent"] = frontflipbutton
+
+	local backflipbutton = Instance.new("TextButton")
+	backflipbutton["Name"] = "BackFlipButton"
+	backflipbutton["Size"] = UDim2.new(1, 0, 0, 35)
+	backflipbutton["Position"] = UDim2.new(0, 0, 0, 102)
+	backflipbutton["BackgroundColor3"] = Color3.fromRGB(200, 80, 80)
+	backflipbutton["Text"] = "Back Flip"
+	backflipbutton["TextColor3"] = Color3.fromRGB(255, 255, 255)
+	backflipbutton["TextSize"] = 14
+	backflipbutton["Font"] = Enum.Font.GothamBold
+	backflipbutton["BorderSizePixel"] = 0
+	backflipbutton["Parent"] = contentframe
+
+	local backflipcorner = Instance.new("UICorner")
+	backflipcorner["CornerRadius"] = UDim.new(0, 8)
+	backflipcorner["Parent"] = backflipbutton
+
+	-- Textbox functionality
+	boosttextbox.FocusLost:Connect(function()
+		local inputvalue = tonumber(boosttextbox.Text)
+		if inputvalue and inputvalue >= 0 then
+			boostspeed = inputvalue
+		else
+			boosttextbox.Text = tostring(boostspeed)
+		end
+	end)
+
+	-- Dragging functionality
+	local dragging = false
+	local dragstart = nil
+	local startpos = nil
+
+	topbar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragstart = input.Position
+			startpos = mainframe.Position
+		end
+	end)
+
+	topbar.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	game:GetService("UserInputService").InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragstart
+			mainframe.Position = UDim2.new(
+				startpos.X.Scale,
+				startpos.X.Offset + delta.X,
+				startpos.Y.Scale,
+				startpos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	-- Minimize functionality
+	local isminimized = false
+	minimizebutton.MouseButton1Click:Connect(function()
+		isminimized = not isminimized
+		if isminimized then
+			mainframe:TweenSize(UDim2.new(0, 200, 0, 30), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+			minimizebutton.Text = "+"
+			contentframe.Visible = false
+		else
+			mainframe:TweenSize(UDim2.new(0, 200, 0, 170), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+			minimizebutton.Text = "-"
+			contentframe.Visible = true
+		end
+	end)
+
+	-- Button functionality
+	frontflipbutton.MouseButton1Click:Connect(function()
+		local char = plr.Character
+		if char then
+			performflip(char, -1)
+		end
+	end)
+
+	backflipbutton.MouseButton1Click:Connect(function()
+		local char = plr.Character
+		if char then
+			performflip(char, 1)
+		end
+	end)
+end
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+function initializecharacter(char)
+	char:WaitForChild("Humanoid")
+	char:WaitForChild("HumanoidRootPart")
+end
+
+plr.CharacterAdded:Connect(function(char) initializecharacter(char) end)
+if plr.Character then initializecharacter(plr.Character) end
+
+creategui()
+
+-------------------------------------------------------------------------------------------------------------------------------
